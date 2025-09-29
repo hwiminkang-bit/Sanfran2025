@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>미국여행 준비물 체크리스트</title>
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 + Babel Standalone (for JSX in-browser) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="bg-gray-50 text-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useEffect, useMemo, useState } = React;
+      const STORAGE_KEY = "trip-checklist-v1";
+
+      const initialTemplate = [
+        {
+          id: "docs",
+          title: "Documents & Identity / 여행서류",
+          items: [
+            { id: "passport", label: "Passport (여권) — 유효기간 확인", done: false },
+            { id: "esta", label: "ESTA 승인/번호 & 승인 이메일 (스크린샷/인쇄 포함)", done: false },
+            { id: "itin", label: "Itinerary printout (일정표/호텔·렌터카 바우처)", done: false },
+            { id: "dl", label: "Driver’s License (국제운전면허증 + 국내면허증 원본)", done: false },
+            { id: "insurance", label: "Travel Insurance (여행자보험 증서/앱)", done: false },
+            { id: "credit", label: "Credit/Debit Cards (해외결제/자기서명 허용 여부 확인)", done: false },
+            { id: "cash", label: "USD 소액 현금 + 티핑용", done: false },
+            { id: "hyatt", label: "World of Hyatt 멤버십/앱 로그인 & 예약 확인", done: false },
+            { id: "alcatraz", label: "Alcatraz/와이너리 사전 예약(바코드/QR)", done: false },
+            { id: "emergency", label: "긴급연락망 (현지지인/대사관/카드 분실센터)", done: false },
+          ],
+        },
+        {
+          id: "tech",
+          title: "Tech & Connectivity / 전자기기·통신",
+          items: [
+            { id: "phone", label: "휴대폰, 충전기, 멀티어댑터(미국 Type A/B)", done: false },
+            { id: "esim", label: "eSIM/로밍/현지SIM 설정 & 데이터 플랜", done: false },
+            { id: "powerbank", label: "보조배터리 (용량 표기 확인)", done: false },
+            { id: "camera", label: "카메라/고프로 + 배터리/메모리 카드", done: false },
+            { id: "car_mount", label: "차량 거치대 + C타입 케이블 (렌터카 내 네비용)", done: false },
+            { id: "offline_maps", label: "오프라인 지도/번역앱 (영어·스페인어 지원 있으면 좋음)", done: false },
+          ],
+        },
+        {
+          id: "flight",
+          title: "Flights & Airport / 항공·공항",
+          items: [
+            { id: "checkin", label: "온라인 체크인 & 좌석/수하물 규정 확인", done: false },
+            { id: "tsa", label: "TSA 규정 준수(액체 3-1-1 규칙, 배터리 기내)", done: false },
+            { id: "snacks", label: "기내 간식/텀블러(보안통과 후 리필)", done: false },
+            { id: "arrive3h", label: "SFO 국제선 출발 3시간 전 도착", done: false },
+          ],
+        },
+        {
+          id: "car",
+          title: "Car & Driving / 렌터카·운전",
+          items: [
+            { id: "rental", label: "렌터카 예약 확인서(운전자명·픽업/반납 시간)", done: false },
+            { id: "insurance_car", label: "차량 보험 옵션(CDW/LDW/LI) 확인", done: false },
+            { id: "tolls", label: "베이에어리어 무인 톨(현금 미수납) 처리 방법(플레이트패스/모바일 등록)", done: false },
+            { id: "parking", label: "주차앱(미터기/노파킹 시간대) 확인", done: false },
+            { id: "dl_copy", label: "운전면허/여권 사본(분실 대비)", done: false },
+          ],
+        },
+        {
+          id: "health",
+          title: "Health & Safety / 건강·안전",
+          items: [
+            { id: "meds", label: "상비약(진통·소화·멀미·알러지) + 처방전 사본", done: false },
+            { id: "sunscreen", label: "자외선 차단제(SF 바람·나파 강한 햇빛 대비)", done: false },
+            { id: "mask", label: "마스크/손소독제", done: false },
+            { id: "bandage", label: "밴디지/소독제(하이킹·걷기 대비)", done: false },
+            { id: "water", label: "재사용 물병 (하이킹/와이너리 수분 보충)", done: false },
+          ],
+        },
+        {
+          id: "clothes",
+          title: "Clothing / 의류",
+          items: [
+            { id: "layers", label: "레이어링(샌프란시스코 일교차: 바람막이·가디건)", done: false },
+            { id: "napa_outfit", label: "나파 와이너리 캐주얼·스마트캐주얼(사진용)", done: false },
+            { id: "hiking", label: "하이킹 복장·운동화(빅서·Garrapata)", done: false },
+            { id: "sleepwear", label: "잠옷/슬리퍼", done: false },
+            { id: "swim", label: "수영복(자쿠지·스파용)", done: false },
+            { id: "hat", label: "모자·선글라스", done: false },
+            { id: "umbrella", label: "우산/방수자켓(변덕 날씨 대비)", done: false },
+          ],
+        },
+        {
+          id: "toiletry",
+          title: "Toiletries / 세면도구",
+          items: [
+            { id: "tooth", label: "칫솔·치약·치실", done: false },
+            { id: "skincare", label: "스킨/로션/립밤", done: false },
+            { id: "hair", label: "헤어브러시/드라이기(이중전압 확인)", done: false },
+            { id: "shaver", label: "면도기/거울", done: false },
+            { id: "travel-bottles", label: "트래블 공병(100ml 이하)", done: false },
+          ],
+        },
+        {
+          id: "napa",
+          title: "Wine & Food / 나파·미식",
+          items: [
+            { id: "tasting_res", label: "와이너리 테이스팅 예약(시간·인원·플랜) 재확인", done: false },
+            { id: "dd", label: "운전 담당/대중교통/투어 버스 선택(음주운전 방지)", done: false },
+            { id: "picnic", label: "피크닉 매트·간단한 스낵(V. Sattui 등)", done: false },
+            { id: "shipping", label: "와인 반입/배송 정책 확인(항공 수하물·세관)", done: false },
+          ],
+        },
+        {
+          id: "activities",
+          title: "Activities & Tickets / 액티비티·티켓",
+          items: [
+            { id: "ggb", label: "Golden Gate Bridge 뷰포인트(바람세—겉옷)", done: false },
+            { id: "lombard", label: "Lombard Street/Chinatown 산책 신발", done: false },
+            { id: "alcatraz2", label: "Alcatraz 섬 시간·출발항 체크 (미리 도착)", done: false },
+            { id: "aquarium", label: "Monterey Bay Aquarium 티켓/멤버십", done: false },
+            { id: "17mile", label: "17-Mile Drive(입장료/현금or카드)", done: false },
+          ],
+        },
+        {
+          id: "misc",
+          title: "Misc / 기타",
+          items: [
+            { id: "gift", label: "지인 선물·면세 한도 체크", done: false },
+            { id: "laundry", label: "세탁용 지퍼백/빨래망/여벌 지퍼백", done: false },
+            { id: "notebook", label: "볼펜/메모수첩", done: false },
+            { id: "umbrella2", label: "차량용 소형 쓰레기봉투", done: false },
+          ],
+        },
+      ];
+
+      function usePersistentState(defaultValue) {
+        const [state, setState] = useState(() => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : defaultValue;
+          } catch {
+            return defaultValue;
+          }
+        });
+        useEffect(() => {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }, [state]);
+        return [state, setState];
+      }
+
+      function AddItemRow({ onAdd }) {
+        const [text, setText] = useState("");
+        return (
+          <div className="mt-4 flex gap-2">
+            <input
+              className="flex-1 px-3 py-2 rounded-xl border focus:outline-none focus:ring"
+              placeholder="항목 추가 (예: 캐멀 산책용 플랫슈즈)"
+              value={text}
+              onChange={(e)=>setText(e.target.value)}
+              onKeyDown={(e)=>{ if (e.key === 'Enter') { onAdd(text); setText(""); } }}
+            />
+            <button
+              className="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+              onClick={() => { onAdd(text); setText(""); }}
+            >추가</button>
+          </div>
+        );
+      }
+
+      function App() {
+        const [sections, setSections] = usePersistentState(initialTemplate);
+        const [query, setQuery] = useState("");
+        const [newSectionName, setNewSectionName] = useState("");
+
+        const flatItems = React.useMemo(() => sections.flatMap(s => s.items), [sections]);
+        const total = flatItems.length;
+        const done = flatItems.filter(i => i.done).length;
+        const percent = total ? Math.round((done / total) * 100) : 0;
+
+        const filteredSections = React.useMemo(() => {
+          if (!query.trim()) return sections;
+          const q = query.toLowerCase();
+          return sections
+            .map(s => ({
+              ...s,
+              items: s.items.filter(i => i.label.toLowerCase().includes(q)),
+            }))
+            .filter(s => s.items.length > 0);
+        }, [sections, query]);
+
+        const toggleItem = (sid, iid) => {
+          setSections(prev =>
+            prev.map(s =>
+              s.id === sid
+                ? {
+                    ...s,
+                    items: s.items.map(i => (i.id === iid ? { ...i, done: !i.done } : i)),
+                  }
+                : s
+            )
+          );
+        };
+
+        const addItem = (sid, label) => {
+          if (!label.trim()) return;
+          setSections(prev =>
+            prev.map(s =>
+              s.id === sid
+                ? { ...s, items: [...s.items, { id: `${sid}-${Date.now()}`, label: label.trim(), done: false }] }
+                : s
+            )
+          );
+        };
+
+        const addSection = () => {
+          const name = newSectionName.trim();
+          if (!name) return;
+          setSections(prev => [...prev, { id: `sec-${Date.now()}`, title: name, items: [] }]);
+          setNewSectionName("");
+        };
+
+        const resetAll = () => {
+          if (!confirm("모든 체크를 해제하고 기본 템플릿으로 초기화할까요?")) return;
+          setSections(initialTemplate);
+        };
+        const exportJson = () => {
+          const blob = new Blob([JSON.stringify(sections, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "trip-checklist.json";
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+        const importJson = (file) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result));
+              if (!Array.isArray(data)) throw new Error();
+              setSections(data);
+            } catch {
+              alert("가져오기 실패: JSON 형식이 올바르지 않습니다.");
+            }
+          };
+          reader.readAsText(file);
+        };
+        const printPage = () => window.print();
+
+        return (
+          <div className="min-h-screen">
+            <header className="sticky top-0 z-20 backdrop-blur bg-white/80 border-b">
+              <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h1 className="text-2xl font-bold">미국여행 준비물 체크리스트</h1>
+                  <p className="text-sm text-gray-600">San Francisco · Napa Valley · Monterey (6박 8일 로드트립)</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={resetAll} className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm">초기화</button>
+                  <button onClick={exportJson} className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm">내보내기(JSON)</button>
+                  <label className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm cursor-pointer">
+                    가져오기(JSON)
+                    <input type="file" accept="application/json" className="hidden" onChange={(e)=>{
+                      const f = e.target.files?.[0];
+                      if (f) importJson(f);
+                    }} />
+                  </label>
+                  <button onClick={printPage} className="px-3 py-2 rounded-xl bg-gray-900 text-white hover:bg-black text-sm">프린트</button>
+                </div>
+              </div>
+            </header>
+
+            <div className="max-w-5xl mx-auto px-4 mt-6">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-gray-600">완료 {done}/{total}</span>
+                <span className="text-sm font-medium">{percent}%</span>
+              </div>
+              <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                <div className="h-full bg-green-500" style={{ width: `${percent}%` }} />
+              </div>
+            </div>
+
+            <div className="max-w-5xl mx-auto px-4 mt-6 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+              <input
+                className="w-full md:w-1/2 px-4 py-2 rounded-xl border focus:outline-none focus:ring"
+                placeholder="검색 (예: Alcatraz, 와이너리, 충전기)"
+                value={query}
+                onChange={(e)=>setQuery(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <input
+                  className="px-4 py-2 rounded-xl border focus:outline-none focus:ring"
+                  placeholder="새 섹션 제목 (예: Kids/아이와 함께)"
+                  value={newSectionName}
+                  onChange={(e)=>setNewSectionName(e.target.value)}
+                />
+                <button onClick={addSection} className="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700">섹션 추가</button>
+              </div>
+            </div>
+
+            <main className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {filteredSections.map(section => (
+                <section key={section.id} className="bg-white rounded-2xl shadow-sm border p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="font-semibold text-lg">{section.title}</h2>
+                  </div>
+                  <ul className="space-y-2">
+                    {section.items.map(item => (
+                      <li key={item.id} className="flex items-start gap-3">
+                        <input
+                          id={`${section.id}-${item.id}`}
+                          type="checkbox"
+                          checked={item.done}
+                          onChange={() => {
+                            const sid = section.id;
+                            const iid = item.id;
+                            setSections(prev =>
+                              prev.map(s =>
+                                s.id === sid
+                                  ? {
+                                      ...s,
+                                      items: s.items.map(i => (i.id === iid ? { ...i, done: !i.done } : i)),
+                                    }
+                                  : s
+                              )
+                            );
+                          }}
+                          className="mt-1 h-5 w-5 rounded border-gray-300"
+                        />
+                        <label htmlFor={`${section.id}-${item.id}`} className={item.done ? "flex-1 cursor-pointer line-through text-gray-400" : "flex-1 cursor-pointer"}>
+                          {item.label}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  <AddItemRow onAdd={(text)=>addItem(section.id, text)} />
+                </section>
+              ))}
+            </main>
+
+            <footer className="max-w-5xl mx-auto px-4 pb-10 text-xs text-gray-500">
+              <p>저장: 브라우저 localStorage (동일 기기·브라우저에서 자동 복원)</p>
+              <p>팁: 일정에 맞춰 항목을 자유롭게 추가/숨김/수정하세요. 인쇄 버튼으로 종이 체크리스트도 준비 가능합니다.</p>
+            </footer>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
